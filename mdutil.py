@@ -1,15 +1,18 @@
+import pydoc
 from pathlib import Path
 
 import clipboard
-from dotenv import dotenv_values
 from rich import get_console
 from rich.markdown import Markdown
 
-from common import parse_args
+from common import handle_clargs
 
 if __name__ == "__main__":
-    args = parse_args(**dotenv_values())
-    path = Path(args.results)
+    console = get_console()
+    args = handle_clargs()
+    path = Path(args.get("out", input("enter filepath: ")))
+    if not path.exists():
+        console.print("path doesn't exist. exiting...")
     content = path.read_text()
     lines = content.splitlines()
     sep = "\t"
@@ -18,8 +21,8 @@ if __name__ == "__main__":
         text = f"{ping}ms".center(9, "═")
         md.append(f"[{text}]({uri})")
     result = sep.join(md)
+    pydoc.pager(result)
 
-    console = get_console()
     try:
         clipboard.copy(result)
     except BaseException as err:
