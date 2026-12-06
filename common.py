@@ -160,6 +160,7 @@ def handle_threading(proxies, submitter, max_workers=64):
             for future in as_completed(futures):
                 yield future.result()
         except KeyboardInterrupt:
+            print(end="\r")
             message = "[yellow]canceling pending futures and awaiting running works..."
             logging.warning(message, extra={"markup": True})
             raise

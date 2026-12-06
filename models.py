@@ -1,5 +1,6 @@
 import logging
 import threading
+import typing
 from collections.abc import Iterable
 from dataclasses import dataclass, fields, is_dataclass
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
@@ -116,33 +117,34 @@ class Mint:
     API, tailored for this specific purpose
     """
 
-    @classmethod
-    def mock_params(cls):
-        return {
-            "@type": "setTdlibParameters",
-            "api_id": 1,  # type matters
-            "files_directory": ".telegram",  # to keep the dir-tree clean
-            "system_language_code": "en",
-            "device_model": "mock",  # all the provided keys are required
-            "application_version": "pock",
-            "api_hash": "hock",
-            "@extra": {"request_id": "params"},
-        }
+    mock_params: typing.ClassVar = {
+        "@type": "setTdlibParameters",
+        "api_id": 1,  # type matters
+        "files_directory": ".telegram",  # to keep the dir-tree clean
+        "system_language_code": "en",
+        "device_model": "mock",  # all the provided keys are required
+        "application_version": "pock",
+        "api_hash": "hock",
+        "@extra": {"request_id": "params"},
+    }
 
-    def __init__(self, tdlib_path):
+    def __init__(self, tdlib_path=None):
         self.tg = self.init_telegram(tdlib_path)
         self.results: list[tuple[str, int]] = []
 
     @classmethod
-    def init_telegram(cls, tdlib_path):
+    def init_telegram(cls, tdlib_path=None):
         tg = TDJson(tdlib_path, 0)
-        tg.send(cls.mock_params())
+        tg.send(cls.mock_params)
         # to keep receiving updates until the
         # expected initial communication ends
         while True:
             value = tg.receive() or {}
-            if value.get("@type") == "updateConnectionState":
-                break
+            match value.get("@type"):
+                case "updateConnectionState":
+                    break
+                case "error":
+                    raise RuntimeError(value)
         return tg
 
     def test(self, proxies: Iterable[Proxy], max_workers=64):
@@ -160,19 +162,17 @@ class Mint:
             ref_cont[0] += 1
             with receive_locker:
                 # not necessarily the request that's been just sent, but generally helps ...
-                result = self.tg.receive()  # keep track of total sent and received requests
+                result = self.tg.receive()  # keep track of total sent/received requests
             self.handle_result(result)
 
         for _ in handle_threading(proxies, single, max_workers):
             pass
 
     def handle_result(self, result):
-        if not (
-            result  ##
-            and (extra := result.get("@extra"))
-            and (i := extra.get("i"))
-        ): return  # fmt:off
-        # fmt:on
+        extra = result.get("@extra") if result else {}
+        i = extra.get("i")
+        if not i:
+            return
 
         proxy: Proxy = self._tests[i]
         uri = proxy.uri

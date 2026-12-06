@@ -1,4 +1,4 @@
-"""more help about the library itself on: https://core.telegram.org/tdlib/docs"""
+"""more help about the library itself at: https://core.telegram.org/tdlib/docs"""
 
 import logging
 from pathlib import Path
@@ -34,7 +34,7 @@ def main():
     uris = Path(args["proxyfile"]).read_text().split()
     if telemode:
         proxies = [proxy for uri in uris if (proxy := Proxy.from_uri(uri))]
-        mint = Mint(args["tdlib-path"])
+        mint = Mint(args.get("tdlib-path"))
 
         def post():
             dump_rows(mint.results, args["out"], mode=args["method"], pingkey=1)
