@@ -171,10 +171,10 @@ def handle_threading(proxies, submitter, max_workers=64):
 def ping_url(url, do_raise=False, **kwargs):
     try:
         start = perf_counter()
-        requests.get(url, **kwargs)
+        response = requests.get(url, **kwargs)
     except Exception:
         if do_raise:
             raise
-        return 0
+        return 0, None
     else:
-        return int((perf_counter() - start) * 1000)
+        return int((perf_counter() - start) * 1000), response.status_code

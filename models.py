@@ -202,7 +202,7 @@ class GenericManager:
         ping, message = 0, ""
 
         try:
-            ping = ping_url(self.target, True, proxies=proxies, timeout=self.timeout)
+            ping, status = ping_url(self.target, True, proxies=proxies, timeout=self.timeout)
         except Exception as error:
             message = f"{error.__class__.__name__}: [red]{error.__doc__ or ''} - uri: {uri}"
             firstline = message.splitlines()[0]
@@ -210,7 +210,7 @@ class GenericManager:
             logging.debug("more info on the previous error: %s", repr(error))
             # logging.error(repr(error))
         else:
-            logging.info(f"[italic green]{uri} {ping}ms", extra=extra)
+            logging.info(f"[italic green]{uri} status:{status} {ping}ms", extra=extra)
 
         self._i += 1
         print(f"id: {self._i}/{self._total}\r", end="")
